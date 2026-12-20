@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperShock · Ignition explorer</title>
+<style>{{style.css}}</style>
+</head>
+<body>
+<header>
+  <div class="frame top">
+    <div class="brand"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true"><path fill="#2155d9" d="M10 2h7L6 30H0zm11 0h7L17 30h-7zm10 0h4L24 30h-4z"/><path fill="white" d="M0 18l35-8v3L0 21z"/></svg>HyperShock</div>
+    <nav aria-label="Tools">
+      <button id="exploreBtn" aria-pressed="true">Ignition model</button>
+      <button id="replayBtn" aria-pressed="false">Test-stand replay</button>
+    </nav>
+    <span class="local">Offline demo</span>
+  </div>
+</header>
+<main class="frame">
+  <div id="explore">
+    <div class="heading row">
+      <div>
+        <h1>Ignition explorer</h1>
+        <p>Compare a single 10 ns pulse with thermal ignition in a methane–air mixture.</p>
+      </div>
+      <button id="export"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Save case CSV</button>
+    </div>
+    <div class="grid">
+      <section class="panel controls">
+        <div class="row"><h2>Conditions</h2><button id="reset">Reset</button></div>
+        <div id="fields"></div>
+        <p class="hint">At φ = 1, the fuel and air are in stoichiometric proportion. Lower values mean a leaner mixture.</p>
+      </section>
+      <div class="results">
+        <section class="panel chart">
+          <div class="row">
+            <h2>Ignition delay</h2>
+            <div class="legend"><span>Pulse on</span><span id="off">Pulse off</span></div>
+          </div>
+          <div class="primary"><strong id="delay"></strong><span id="delta"></span></div>
+          <svg id="plot" role="img" aria-label="Predicted ignition delay versus reduced electric field"></svg>
+          <div class="axis">Reduced electric field, E/N (Td)</div>
+        </section>
+        <section class="panel species">
+          <div class="row"><h2>Radicals at ignition</h2><span>Mole fraction · ppm</span></div>
+          <div class="radicals">
+            <div><b>O</b><span id="O"></span></div><div><b>H</b><span id="H"></span></div><div><b>OH</b><span id="OH"></span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <details class="panel">
+      <summary>Model assumptions &amp; accuracy</summary>
+      <p>Ignition occurs when the gas first warms by 400 K after the pulse. Both cases use adiabatic, constant-volume Cantera reactors. Pressure is specified before the pulse. Radical concentrations are sampled at each case’s own ignition time.</p>
+      <p>The pulse model assumes a fixed electron density of 10¹⁸ m⁻³ and uses Cantera’s two-term Boltzmann solver for electron-impact dissociation of O₂ and CH₄ at the initial conditions. It omits pulse heating, subsequent electron dynamics and excited-state chemistry. There is no interpolation between off and 80 Td.</p>
+      <p id="performance"></p>
+      <div id="errors"></div>
+      <p>These errors measure agreement with the simplified simulation. Experimental accuracy is unknown. Use for exploration only.</p>
+    </details>
+    <footer>Cantera 3.2 · GRI-Mech 3.0 · Simplified pulse chemistry</footer>
+  </div>
+  <div id="replay" hidden>
+    <div class="heading"><h1>Test-stand replay</h1><p>Follow a pressure dip and inspect the electrical pulse at each point in the run.</p></div>
+    <div id="replayRoot"></div>
+  </div>
+</main>
+<script>
+const model = {{model.json}};
+const metrics = {{metrics.json}};
+{{replay.js}}
+{{app.js}}
+</script>
+</body>
+</html>
