@@ -1,71 +1,102 @@
 # HyperShock
 
-A starter project for exploring methane–air ignition and trying out an offline test-stand display.
+A command-line workbench for methane–air ignition. Compare a simplified plasma pulse with a thermal control, sweep an input, and open a plot when needed. The included test-stand replay uses synthetic data.
 
-## Open the demo
+**For exploration only.** The model has no experimental validation. Keep it separate from equipment control and safety decisions.
 
-Open **HyperShock.html** in a modern browser. All scripts and model data are inside that file. No installation or server is needed for the demo.
+## Start on your computer
 
-1. In **Ignition model**, try the default 2 bar, 1450 K, φ = 1 mixture. At 140 Td, the table gives about 1.038 ms to ignition. The field-off control gives 1.098 ms.
-2. Drag the field slider or select a point on the blue line. The dashed line shows how long the same mixture takes to ignite without the pulse. **Save case CSV** exports both predictions in microseconds.
-3. Open **Model assumptions & accuracy** to see the interpolation errors.
-4. Choose **Test-stand replay** and **Jump to dip**. The synthetic pressure drops below the illustrative threshold. Press **Play** to see the recovery.
+Install [Python 3.12](https://www.python.org/downloads/) if needed. Unzip the project or clone the repository. Open a terminal in the folder containing `hypershock.py` and `requirements.txt`. On Windows, right-click in the extracted folder and choose **Open in Terminal**. On macOS, type `cd ` in Terminal, drag the project folder into the terminal window, then press Return.
 
-This educational model has no experimental validation. The chosen fuel, pulse assumptions, and operating range are examples. Keep the prediction and replay separate from equipment control and safety decisions.
+For a quick check without third-party packages, run `py -3.12 hypershock.py run` on Windows or `python3 hypershock.py run` on macOS or Linux. Expect about **1038.216 µs** for the selected case and **1098.013 µs** for the thermal control.
 
-## Work on the code
-
-Extract the ZIP and open the **HyperShock** folder in your code editor. In VS Code, use **File → Open Folder**, then **Terminal → New Terminal**. Use Python 3.12 for the tested environment. Install dependencies once with internet access.
-
-On macOS or Linux, run
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-On Windows PowerShell, run
+### Windows PowerShell
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\hs.cmd
 ```
 
-If activation is unavailable, use the virtual environment’s Python executable in place of `python` in subsequent commands. In the original Cloud workspace the environment is already installed. Run `cd /workspace/HyperShock` and `source .venv/bin/activate`.
-
-Run one prediction and the tests from the project folder.
+### macOS or Linux
 
 ```sh
-python surrogate.py --predict 2 1450 1 140
-python -m unittest discover -s tests -v
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+chmod +x hs
+./hs
 ```
 
-For a first edit, change the starting temperature in the `controls` array in `web/app.js` from 1450 to 1500, run `python build.py`, and refresh HyperShock.html. Edits made directly to the generated HTML disappear on rebuild.
+The first install needs internet access. Subsequent runs work offline. Run just `.\hs.cmd` or `./hs` next time. The launchers use the project's Python environment automatically. No activation or administrator privileges are needed. To run without a launcher, use the same Python executable used to install the packages followed by `hypershock.py`.
 
-To regenerate the dataset and fit the table, run these commands in order. They replace the bundled results. The sweep can take a few minutes.
+## First session
+
+Type each line after the `HS>` prompt. Commands are case insensitive. The first two commands compare a fast interpolation with the Cantera reactor at the same conditions.
+
+```text
+RUN
+SOLVE
+TEMP 1500
+SWEEP EN 80 200 10
+PLOT
+WRITE output/field.csv
+PLOT output/field.pdf
+REPLAY 8
+PLOT
+Q
+```
+
+**PLOT** opens a window with zoom, pan and save controls. Close it to return to the prompt. Supplying a filename saves the figure directly. Without an interactive display, HyperShock writes a PNG in `output/`. To enable windows on Linux, install the matching Tk package for your Python version, such as `python3-tk` on Debian, and run from a graphical desktop. Check that `MPLBACKEND` is not set to `Agg`.
+
+## Command reference
+
+| At the prompt | What happens |
+| --- | --- |
+| `?`, `SHOW`, `RESET`, `Q` | Show commands, inspect the case, restore defaults, or quit. Ctrl+C interrupts the current operation. |
+| `PRES 2`, `TEMP 1450`, `PHI 1`, `EN 140` | Set one condition at a time. |
+| `CASE 2 1450 1 140` | Set all four values together. |
+| `RUN`, `SOLVE` | Compare the selected case with its field-off control using the table or Cantera. Each command also accepts four inputs in CASE order. |
+| `SAVE output/mine.hs`, `LOAD output/mine.hs` | Save or restore all four conditions. LOAD accepts condition settings only. |
+| `SWEEP TEMP 1250 1700 25` | Evaluate the table from start through stop in equal increments. Omit all three numbers for the default range. Select PRES, TEMP, PHI or EN. |
+| `PLOT`, `PLOT PRES`, `PLOT output/figure.svg` | Plot the active sweep or replay, or choose a new sweep axis. After a single case the default is a table sweep of E/N. Supported formats are PNG, PDF and SVG. |
+| `WRITE output/values.csv` | Write the latest case pair, sweep or full replay. A new sweep plot selects its data for WRITE. To export a single case, use WRITE immediately after RUN or SOLVE. Changing inputs clears previous results. |
+| `PLAY 2`, `REPLAY 8`, `WAVE output/pulse.csv` | Play at twice normal speed, inspect the frame at 8 seconds, or save the selected pulse waveform. |
+| `CHECK` | Show the recorded interpolation accuracy and speed. |
+
+Type `SWEEP EN 80 200 10` for 13 field values. The step must divide the interval evenly. The thermal control at zero is reported separately. CSV output includes the field-off delay and method for each ignition calculation. Output commands replace files of the same name. Use `output/` for local results. Quote paths containing spaces.
+
+## Scripts and one-shot commands
+
+Use the command line outside the `HS>` prompt. On Windows replace `./hs` with `.\hs.cmd`.
+
+```sh
+./hs run 2 1450 1 140
+./hs plot temp output/temperature.png
+./hs -c "TEMP 1500" -c "RUN" -c "WRITE output/case.csv"
+./hs -f examples/field.hs
+./hs -f examples/replay.hs
+```
+
+Command files use one command per line. Lines can contain comments starting with `#`. Scripts and piped commands stop at the first error and return a nonzero exit status. All relative paths use the working directory. The examples assume you start in the project folder.
+
+## Development and reproducibility
+
+The simulation, sweep, fitting and tests also run directly from the terminal. For the commands below, use your virtual environment's Python in place of `python`. The first two commands replace the bundled grid, holdout, lookup table and metrics. They are optional. Restart any open HyperShock session to reload the new table.
 
 ```sh
 python sweep.py --workers 2
 python surrogate.py --fit
-python build.py
 python -m unittest discover -s tests -v
 ```
 
-## Files
-
-| Path | Purpose |
+| Source | Purpose |
 | --- | --- |
-| `reactor.py` | One Cantera experiment and the ignition criterion |
-| `sweep.py` | Training grid, independently sampled test cases and CSV writer |
-| `surrogate.py` | Fit, benchmark and query the lookup table |
-| `data/grid.csv` | 2,520 simulations, including 420 field-off controls |
-| `data/holdout.csv` | 150 separate simulations, including 30 field-off controls |
-| `data/model.json`, `data/metrics.json` | Log table and measured speed and errors |
-| `web/` | HTML template, styles, browser predictions and synthetic replay |
-| `build.py` | Generates the standalone HTML from web files and saved results |
-| `tests/` | Conservation, solver, bounds and interpolation checks |
+| `hypershock.py`, `cases.py` | Input files, command interpreter, case comparison and sweeps |
+| `reactor.py` | Neutral reactor and two-channel pulse calculation |
+| `sweep.py`, `surrogate.py` | Generate simulations and fit the interpolation table |
+| `plots.py`, `replay.py` | Matplotlib figures and synthetic signals |
+| `data/` | 2,520 training simulations, 150 holdouts, model and metrics |
+| `examples/`, `tests/` | Reusable cases, command files and regression tests |
 
 ## Inputs and outputs
 
@@ -76,14 +107,14 @@ python -m unittest discover -s tests -v
 | Equivalence ratio φ | 0.70–1.20. The relative mole amounts of CH₄, O₂ and N₂ are φ, 2 and 7.52. |
 | Reduced electric field E/N | 80–200 Townsend during the pulse. Use 0 for the separate thermal control. 1 Td = 10⁻²¹ V m². |
 
-The table returns the time in µs from the end of the pulse to the first 400 K rise and the O, H and OH mole fractions at that instant in ppm. These are concentration snapshots, not cumulative yields. The CSV files also report the mean electron energy in eV during the pulse and the three initial radical concentrations immediately before neutral chemistry. The off control has no electron energy value. Initial OH is zero by construction. A case without ignition by 50 ms has blank delay and ignition concentrations. Fitting stops if targets are missing.
+The table returns the time in µs from the end of the pulse to the first 400 K rise and the O, H and OH mole fractions at that instant in ppm. These concentrations describe the gas at ignition. The training and holdout CSV files also report the mean electron energy in eV during the pulse and the three initial radical concentrations immediately before neutral chemistry. The off control has no electron energy value. Initial OH is zero by construction. A case without ignition by 50 ms has blank delay and ignition concentrations. Fitting stops if targets are missing.
 
 ## What the computation assumes
 
 1. **Pulse.** Cantera 3.2 solves a two-term electron energy distribution at the initial mixture and field using its bundled `example_data/methane-plasma-pavan-2023.yaml` and default energy grid. The simplified pulse uses only direct O₂ → 2 O and CH₄ → CH₃ + H electron-impact dissociation. The assumed electron density stays at 10¹⁸ m⁻³ for 10 ns. Each parent loses a fraction `1 − exp(−k nₑ Δt)` with rates frozen during the pulse. Mass density and gas temperature stay fixed. The pulse neglects electron growth, ion chemistry, excited-state pathways, gas heating, and a self-consistent discharge energy balance.
 2. **Ignition.** A closed, adiabatic, constant-volume Cantera reactor evolves the neutral mixture with GRI-Mech 3.0. The solver interpolates the temperature crossing between adaptive steps. The control skips the pulse and starts with the original mixture.
 3. **Fast lookup.** Multilinear interpolation operates on log outputs using log pressure, inverse temperature, φ and field. The model refuses extrapolation and fields between 0 and 80 Td. Predictions depend on the prescribed pulse assumptions. Changing those assumptions requires a new sweep. Keep the UI ranges and test cases synchronized with any changes to the grid.
-4. **Verification.** The bundled run measured about 0.13% median absolute percentage error in delay on 150 held-out solver cases. Median Python lookup time was about 10 µs over 3,000 warm calls, excluding model loading, browser rendering and solver time. See `data/metrics.json` for all outputs. This comparison checks interpolation only. The underlying physical model could have much larger errors.
+4. **Verification.** The bundled run measured about 0.13% median absolute percentage error in delay on 150 held-out solver cases. Median Python lookup time was about 10 µs over 3,000 warm calls, excluding model loading, plotting and solver time. See `data/metrics.json` for all outputs. This comparison checks interpolation only. The underlying physical model could have much larger errors.
 
 ## Synthetic replay
 
@@ -92,7 +123,7 @@ The replay represents 12 seconds of generated pressure samples at 20 Hz. Each fr
 ## References and next validation step
 
 - [Cantera plasma API](https://cantera.org/3.2/python/thermo.html) and [Pavan methane mechanism](https://github.com/Cantera/cantera/blob/v3.2.0/data/example_data/methane-plasma-pavan-2023.yaml). The mechanism file lists the underlying references.
-- [ChemPlasKin](https://github.com/ShaoX96/ChemPlasKin/tree/c8a0153561ecbe26177dd4f905a87356fd77af06) is a separate coupled solver. An optional reference checkout is in `/workspace/references/ChemPlasKin` on the Cloud computer, outside this package. HyperShock runs entirely with Cantera and NumPy.
+- [ChemPlasKin](https://github.com/ShaoX96/ChemPlasKin/tree/c8a0153561ecbe26177dd4f905a87356fd77af06) is a separate coupled solver. HyperShock uses the Cantera mechanisms directly.
 - [PACMIND-SA](https://doi.org/10.1016/j.combustflame.2025.114528) estimates how discharge energy splits among chemical, thermal and vibrational channels for ammonia–hydrogen–air. Those published errors do not apply to this methane model.
 
 For a physical benchmark, first match the fuel, temperature, pressure, pulse description and ignition definition of a published experiment. Compare its thermal and pulsed cases separately with the solver before assessing how accurately a lookup table reproduces the solver.

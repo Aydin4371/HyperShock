@@ -8,7 +8,6 @@ import time
 from bisect import bisect_right
 from pathlib import Path
 
-import numpy as np
 
 DATA = Path(__file__).resolve().parent / "data"
 MODEL = DATA / "model.json"
@@ -60,6 +59,8 @@ def predict(model, p, t, phi, field):
 
 
 def evaluate(model, path):
+    import numpy as np
+
     cases = list(rows(path))
     predicted = np.array([predict(model, *x) for x, _ in cases])
     actual = np.array([y for _, y in cases])
