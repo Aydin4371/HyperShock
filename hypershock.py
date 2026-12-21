@@ -38,7 +38,7 @@ HELP = """
   Example    SWEEP EN 80 200 10    then    PLOT    or    PLOT output/en.pdf
 """
 BANNER = """
-  H Y P E R S H O C K    0.2                          CH4 / AIR
+  H Y P E R S H O C K    0.3                          CH4 / AIR
   --------------------------------------------------------------
   0-D   Constant volume   +400 K ignition   10 ns pulse model
   Simulation only.  Type ? for commands, RUN for a case, Q to quit.
@@ -144,6 +144,8 @@ def metrics():
 
 class Session:
     def __init__(self):
+        self.display = None
+        self.plot_axis = "EN"
         self.set_point(cases.DEFAULT)
 
     def set_point(self, point):
@@ -155,6 +157,7 @@ class Session:
 
     def select_sweep(self, axis, rows):
         self.axis, self.rows = axis, rows
+        self.plot_axis = axis
         self.seconds = None
         self.method = "TABLE"
 
@@ -165,39 +168,42 @@ class Session:
         self.method = "CANTERA" if direct else "TABLE"
         report(rows, self.method)
 
+    def plot_data(self, axis=None):
+        """Return a plot snapshot without changing the active result for WRITE."""
+        if self.seconds is not None and axis is None:
+            return None, None, self.point, self.seconds
+        selected = axis or self.plot_axis
+        rows = self.rows if selected == self.axis else cases.sweep(self.point, selected)
+        return selected, rows, self.point, None
+
     def plot(self, args):
         axis = args[0].upper() if args and args[0].upper() in cases.AXES else None
         names = args[1:] if axis else args
         if len(names) > 1:
             raise ValueError("PLOT " + USAGE["PLOT"])
         path = destination(names[0], (".png", ".pdf", ".svg")) if names else None
-        import plots
-        import matplotlib.pyplot as plt
-
-        selected = None
-        if self.seconds is not None and not axis:
-            fig = plots.replay_figure(self.seconds)
-            stem = "replay"
-        else:
-            selected = axis or self.axis or "EN"
-            rows = self.rows if selected == self.axis else cases.sweep(self.point, selected)
-            fig = plots.sweep_figure(selected, rows, self.point)
-            stem = selected.lower()
+        selected, rows, point, seconds = self.plot_data(axis)
+        if selected:
             print(f"  TABLE   {selected} sweep   {len(rows)} points")
-        try:
-            if not path and not fig.canvas.required_interactive_framework:
-                path = destination(f"output/{stem}.png", (".png",))
-                print("  No interactive display available. Saving PNG.")
-            if path:
-                fig.savefig(path, dpi=160)
-                print(f"  Wrote {path}")
-            else:
-                print("  Close the plot window to return to the prompt.")
-                plt.show(block=True)
-            if selected:
-                self.select_sweep(selected, rows)
-        finally:
-            plt.close(fig)
+        if path or not self.display or not self.display(selected, rows, point, seconds):
+            import plots
+            import matplotlib.pyplot as plt
+            fig = (plots.sweep_figure(selected, rows, point) if selected
+                   else plots.replay_figure(seconds))
+            try:
+                if not path and not fig.canvas.required_interactive_framework:
+                    stem = (selected or "replay").lower()
+                    path = destination(f"output/{stem}.png", (".png",))
+                    print("  No interactive display available. Saving PNG.")
+                if path:
+                    fig.savefig(path, dpi=160)
+                    print(f"  Wrote {path}")
+                else:
+                    plt.show(block=True)
+            finally:
+                plt.close(fig)
+        if selected:
+            self.select_sweep(selected, rows)
 
     def execute(self, parts):
         """Dispatch one command. Return False only for an explicit exit."""
@@ -300,10 +306,25 @@ def interactive(session):
                                 else "tab: complete")
     print(BANNER)
     print("  " + cases.describe(session.point))
+    from liveplot import LivePlot
+    view = LivePlot()
+    session.display = view.show
+    try:
+        return prompt(session, view)
+    finally:
+        view.close()
+
+
+def prompt(session, view):
     while True:
         try:
-            if not session.execute(parse(input("\nHS> "))):
+            parts = parse(input("\nHS> "))
+            before = (session.point, session.seconds, session.rows)
+            if not session.execute(parts):
                 return 0
+            if (parts and parts[0].upper() != "PLOT" and view.visible
+                    and before != (session.point, session.seconds, session.rows)):
+                view.show(*session.plot_data(), refresh=True)
         except EOFError:
             print()
             return 0
@@ -316,14 +337,18 @@ def interactive(session):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      epilog="Examples: run 2 1450 1 140  |  -f examples/field.hs  |  help")
+    parser.add_argument("--gui", action="store_true", help="Open the desktop console and plot pane")
     parser.add_argument("-f", "--file", type=Path, help="Read a command file")
     parser.add_argument("-c", "--command", action="append", help="Execute a line (repeatable)")
     parser.add_argument("words", nargs="*", help="One command with its arguments")
     args = parser.parse_args()
-    if sum(map(bool, (args.file, args.command, args.words))) > 1:
-        parser.error("Choose one of -f, -c or a single command")
+    if sum(map(bool, (args.gui, args.file, args.command, args.words))) > 1:
+        parser.error("Choose one of --gui, -f, -c or a single command")
     session = Session()
     try:
+        if args.gui or [w.lower() for w in args.words] == ["gui"]:
+            from desktop import launch
+            return launch(session)
         if args.file:
             with args.file.expanduser().open(encoding="utf-8-sig") as f:
                 return batch(session, f, args.file)

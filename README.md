@@ -1,6 +1,6 @@
 # HyperShock
 
-A command-line workbench for methane–air ignition. Compare a simplified plasma pulse with a thermal control, sweep an input, and open a plot when needed. The included test-stand replay uses synthetic data.
+An interactive desktop and command-line workbench for methane–air ignition. Compare a simplified plasma pulse with a thermal control, sweep an input, and open a plot when needed. The included test-stand replay uses synthetic data.
 
 **For exploration only.** The model has no experimental validation. Keep it separate from equipment control and safety decisions.
 
@@ -15,7 +15,7 @@ For a quick check without third-party packages, run `py -3.12 hypershock.py run`
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\hs.cmd
+.\hs.cmd --gui
 ```
 
 ### macOS or Linux
@@ -23,11 +23,20 @@ py -3.12 -m venv .venv
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-chmod +x hs
-./hs
+chmod +x hs HyperShock.command
+./hs --gui
 ```
 
-The first install needs internet access. Subsequent runs work offline. Run just `.\hs.cmd` or `./hs` next time. The launchers use the project's Python environment automatically. No activation or administrator privileges are needed. To run without a launcher, use the same Python executable used to install the packages followed by `hypershock.py`.
+The first install needs internet access. Subsequent runs work offline. For the desktop, double-click **HyperShock.cmd** on Windows or **HyperShock.command** on macOS, or repeat the last command above. For the terminal with a separate graphics window, run `.\hs.cmd` on Windows or `./hs` on macOS and Linux. The launchers use the project's Python environment automatically. No activation or administrator privileges are needed. To run without a launcher, use the same Python executable used to install the packages followed by `hypershock.py`.
+
+## Desktop controls
+
+Edit the four inputs on the left, then press **Run** (F5) for the lookup table or **Solve** (F6) for the Cantera reactor pair. The selected case and its field-off control appear side by side. Graphs always use the lookup table, including when the case values come from Cantera. The dotted vertical line marks the selected input when it falls inside the plotted range.
+
+- Choose **PRES**, **TEMP**, **PHI** or **EN** to change the sweep axis. Click in a graph to evaluate a case at that horizontal position. Disable pan and zoom first.
+- Use the toolbar to zoom, pan, return home or save a figure. The **File** menu saves conditions and exports data.
+- Click **Jump to dip** to inspect a synthetic warning, or **Play** for the full replay. Click the pressure trace to seek. Press Esc to stop and **Run** to return to the ignition model.
+- Press Ctrl+L to focus the command line, Up or Down for command history and F1 for the command reference. Commands and buttons share one session.
 
 ## First session
 
@@ -46,7 +55,7 @@ PLOT
 Q
 ```
 
-**PLOT** opens a window with zoom, pan and save controls. Close it to return to the prompt. Supplying a filename saves the figure directly. Without an interactive display, HyperShock writes a PNG in `output/`. To enable windows on Linux, install the matching Tk package for your Python version, such as `python3-tk` on Debian, and run from a graphical desktop. Check that `MPLBACKEND` is not set to `Agg`.
+**PLOT** draws in the desktop pane. In an interactive terminal it opens a separate window and returns you to the prompt. Subsequent commands refresh the visible window. Close the window to stop automatic refreshes, then type PLOT to reopen it. A one-shot plot command waits until you close the window. Supplying a filename saves the figure directly. Without an interactive display, HyperShock writes a PNG in `output/`. To enable windows on Linux, install the matching Tk package for your Python version, such as `python3-tk` on Debian, and run from a graphical desktop. Check that `MPLBACKEND` is not set to `Agg`.
 
 ## Command reference
 
@@ -58,7 +67,7 @@ Q
 | `RUN`, `SOLVE` | Compare the selected case with its field-off control using the table or Cantera. Each command also accepts four inputs in CASE order. |
 | `SAVE output/mine.hs`, `LOAD output/mine.hs` | Save or restore all four conditions. LOAD accepts condition settings only. |
 | `SWEEP TEMP 1250 1700 25` | Evaluate the table from start through stop in equal increments. Omit all three numbers for the default range. Select PRES, TEMP, PHI or EN. |
-| `PLOT`, `PLOT PRES`, `PLOT output/figure.svg` | Plot the active sweep or replay, or choose a new sweep axis. After a single case the default is a table sweep of E/N. Supported formats are PNG, PDF and SVG. |
+| `PLOT`, `PLOT PRES`, `PLOT output/figure.svg` | Plot the active sweep or replay, or choose a new sweep axis. The last sweep axis is remembered and starts at E/N. Supported formats are PNG, PDF and SVG. |
 | `WRITE output/values.csv` | Write the latest case pair, sweep or full replay. A new sweep plot selects its data for WRITE. To export a single case, use WRITE immediately after RUN or SOLVE. Changing inputs clears previous results. |
 | `PLAY 2`, `REPLAY 8`, `WAVE output/pulse.csv` | Play at twice normal speed, inspect the frame at 8 seconds, or save the selected pulse waveform. |
 | `CHECK` | Show the recorded interpolation accuracy and speed. |
@@ -94,6 +103,7 @@ python -m unittest discover -s tests -v
 | `hypershock.py`, `cases.py` | Input files, command interpreter, case comparison and sweeps |
 | `reactor.py` | Neutral reactor and two-channel pulse calculation |
 | `sweep.py`, `surrogate.py` | Generate simulations and fit the interpolation table |
+| `desktop.py`, `liveplot.py` | Desktop console and separate terminal graphics window |
 | `plots.py`, `replay.py` | Matplotlib figures and synthetic signals |
 | `data/` | 2,520 training simulations, 150 holdouts, model and metrics |
 | `examples/`, `tests/` | Reusable cases, command files and regression tests |
