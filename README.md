@@ -1,33 +1,37 @@
 # HyperShock
 
-**How much sooner does methane mixed with air ignite after a short plasma pulse?** HyperShock estimates the time until ignition twice, once with a 10-nanosecond pulse and once without it. You can change the gas pressure, temperature, fuel mixture or electric field and see how the comparison changes.
+HyperShock estimates how long a methane–air mixture takes to ignite with and without a 10-nanosecond plasma pulse. Change the temperature, pressure, fuel mixture or electric field to see how the two ignition times change.
 
-## Start on your computer
+## [Download HyperShock for Windows (64-bit ZIP, 51 MB)](https://github.com/Aydin4371/HyperShock/releases/download/v0.3.1/HyperShock-Windows-x64.zip)
 
-### Windows 10 or 11 · 64-bit Intel or AMD
+**Windows 10 or 11 · Intel or AMD · Runs offline**
 
-1. Save **HyperShock-Windows-x64.zip**.
-2. In File Explorer, right-click the ZIP and choose **Extract All**.
-3. Open the extracted folder and double-click **HyperShock.exe**.
+The ZIP includes Python, the Cantera solver and plotting tools. No installation or setup commands are required.
 
-The app opens a complete example. The Windows package includes Python, the simulation engine and plots. You can use it offline, without running setup commands. Keep the folder together. To remove it, close the app and delete the folder after saving any results you want to keep.
+1. Click the Windows download above and save **HyperShock-Windows-x64.zip**.
+2. In File Explorer, right-click the ZIP, choose **Extract All**, then click **Extract**.
+3. Open the extracted **HyperShock** folder and double-click **HyperShock.exe**. Keep the files and folders together.
 
-This build is unsigned. If your computer blocks it, follow your organization’s security policy. You can try the example below without running an executable.
+**Your first run** opens automatically. Look at **Delay** on the left. The example predicts ignition about **60 microseconds earlier** with the pulse. Change **Temperature** from **1450** to **1500** and click **Run** to compare.
 
-### Try the example without installing software
+The app is unsigned and has been tested under Wine on Linux. Native Windows testing is still pending. If Windows blocks the app, follow your computer’s security policy and try the browser demo below.
 
-Open **HyperShock.html** in a browser. The example uses the same built-in results table as the desktop. You can compare inputs and view a graph. The full desktop also runs the Cantera solver, exports data and includes a separate replay of simulated signals.
+### [Download the offline browser demo](https://github.com/Aydin4371/HyperShock/releases/download/v0.3.1/HyperShock.html)
+
+Save **HyperShock.html**, open it in your browser and select **Try 1500 K**. The demo uses the same results table as the desktop app. The full desktop also runs the solver directly, exports data and replays simulated signals.
+
+![HyperShock desktop showing ignition times with the pulse on and off, plots and the command line](docs/desktop.png)
 
 ## Read the first result
 
-Look at **Delay**. A smaller number means the gas ignited sooner. The model counts ignition when the gas temperature has risen by 400 kelvin.
+The model counts ignition when the gas temperature has risen by 400 kelvin. **Delay** is the time it takes to reach that point. One microsecond (µs) is a millionth of a second.
 
 | Starting temperature | Pulse on | Pulse off | Difference |
 | --- | ---: | ---: | ---: |
 | 1450 K, opening example | 1,038 µs | 1,098 µs | 60 µs earlier |
 | 1500 K | 620 µs | 652 µs | 32 µs earlier |
 
-**Try it.** Change only **Temperature** to **1500** and press **Run**. In the browser, choose **Try 1500 K**. In this example, hotter gas ignites sooner in both cases. The pulse makes a smaller difference at the higher temperature. One microsecond (µs) is a millionth of a second.
+In this example, hotter gas ignites sooner in both cases. The pulse makes a smaller difference at the higher temperature.
 
 **Run** looks up and interpolates earlier simulations. **Solve** runs the chemistry calculation directly in Cantera. Both use the same simplified assumptions. The **O**, **H** and **OH** rows show the amounts of reactive gas species at ignition.
 
@@ -38,6 +42,7 @@ HyperShock is a research prototype. These values come from simulations with no e
 - **Help → Getting started** explains the controls inside the app.
 - Open **hs.cmd** to use the terminal instead. Type `?` to see commands.
 - Read the [user guide](docs/Guide.md) for plots, parameter sweeps, scripting and model assumptions.
+- See the [v0.3.1 release notes and file checksums](https://github.com/Aydin4371/HyperShock/releases/tag/v0.3.1).
 
 <details>
 <summary>Running from source on Windows, macOS or Linux</summary>
