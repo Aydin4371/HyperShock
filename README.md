@@ -10,11 +10,11 @@ The ZIP includes Python, the Cantera solver and plotting tools. No installation 
 
 1. Click the Windows download above and save **HyperShock-Windows-x64.zip**.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, then click **Extract**.
-3. Open the extracted **HyperShock** folder and double-click **HyperShock.exe**. Keep the files and folders together.
+3. Open the extracted **HyperShock** folder and double-click **HyperShock.exe**. If Windows hides file extensions, choose **HyperShock** with type **Application**. Keep the folder together.
 
-**Your first run** opens automatically. Look at **Delay** on the left. The example predicts ignition about **60 microseconds earlier** with the pulse. Change **Temperature** from **1450** to **1500** and click **Run** to compare.
+**A sample case opens automatically.** Look at **Delay** on the left. The example predicts ignition about **60 microseconds earlier** with the pulse. Change **Temperature** from **1450** to **1500** and click **Run** to compare.
 
-The app is unsigned and has been tested under Wine on Linux. Native Windows testing is still pending. If Windows blocks the app, follow your computer’s security policy and try the browser demo below.
+The app is unsigned. If Windows blocks it, follow your computer’s security policy and try the browser demo below.
 
 ### [Download the offline browser demo](https://github.com/Aydin4371/HyperShock/releases/download/v0.3.1/HyperShock.html)
 
@@ -42,7 +42,7 @@ HyperShock is a research prototype. These values come from simulations with no e
 - **Help → Getting started** explains the controls inside the app.
 - Open **hs.cmd** to use the terminal instead. Type `?` to see commands.
 - Read the [user guide](docs/Guide.md) for plots, parameter sweeps, scripting and model assumptions.
-- See the [v0.3.1 release notes and file checksums](https://github.com/Aydin4371/HyperShock/releases/tag/v0.3.1).
+- The desktop, solver and exports passed an automated check on Windows Server 2025. See the [v0.3.1 release notes and file checksums](https://github.com/Aydin4371/HyperShock/releases/tag/v0.3.1).
 
 <details>
 <summary>Running from source on Windows, macOS or Linux</summary>
