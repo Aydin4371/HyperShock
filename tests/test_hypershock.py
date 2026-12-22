@@ -7,6 +7,7 @@ import numpy as np
 import reactor
 import surrogate
 import sweep
+from tools import preview
 
 
 class ReactorTests(unittest.TestCase):
@@ -43,6 +44,10 @@ class TableTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.model = json.loads(surrogate.MODEL.read_text())
+
+    def test_offline_example_is_current(self):
+        example = (preview.ROOT / "HyperShock.html").read_text(encoding="utf-8")
+        self.assertTrue(example == preview.build(), "Regenerate the example with python tools/preview.py")
 
     def test_grid(self):
         samples = list(surrogate.rows(sweep.DATA / "grid.csv"))

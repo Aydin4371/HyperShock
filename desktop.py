@@ -65,6 +65,8 @@ class Workbench:
         # A regular PLOT is drawn in the existing pane after dispatch.
         session.display = lambda *args: True
         self.command("RUN")
+        self.echo("  Set Temperature to 1500 K and press Run (F5). Compare both delays in microseconds (µs).", "input")
+        self.echo("  Run uses a table. Solve (F6) runs Cantera. See Help > Getting started for units and results.")
         self.entry.focus_set()
         self.line_height = Font(root, font=self.fixed).metrics("linespace")
         root.bind("<Configure>", self.resize_log, add="+")
@@ -112,7 +114,8 @@ class Workbench:
         menu("Replay", [("Play synthetic run", lambda: self.command("PLAY")),
                         ("Jump to pressure dip", lambda: self.command("REPLAY 8")),
                         ("Stop playback", self.stop)])
-        menu("Help", [("Command reference    F1", self.reference),
+        menu("Help", [("Getting started", self.getting_started),
+                      ("Command reference    F1", self.reference),
                       ("Operating ranges", lambda: self.command("?"))])
 
     def header(self):
@@ -121,9 +124,9 @@ class Workbench:
         tk.Label(head, text="HYPERSHOCK", font=(self.mono, 14, "bold"),
                  bg=INK, fg="white").pack(side="left")
         tk.Label(head, text=" /  0.3", font=self.fixed, bg=INK, fg=AQUA).pack(side="left")
-        tk.Label(head, text="CH4 / AIR     ·     0-D     ·     CONSTANT VOLUME     ·     +400 K",
+        tk.Label(head, text="Compare methane–air ignition with and without a plasma pulse",
                  bg=INK, fg="#cfdeea", font=self.small).pack(side="left", padx=20)
-        tk.Label(head, text="SIMULATION ONLY", font=self.small, bg=INK,
+        tk.Label(head, text="UNVALIDATED SIMULATION", font=self.small, bg=INK,
                  fg="#f4c379").pack(side="right")
 
     def sidebar(self):
@@ -156,9 +159,9 @@ class Workbench:
         table = tk.Frame(panel, bg="white", highlightthickness=1, highlightbackground=EDGE)
         table.grid(row=7, columnspan=3, sticky="ew", pady=(3, 6))
         self.numbers = []
-        for row, name in enumerate(("Unit", "Delay µs", "O ppm", "H ppm", "OH ppm")):
+        for row, name in enumerate(("Result", "Delay µs", "O ppm", "H ppm", "OH ppm")):
             group = []
-            for col, text in enumerate((name, "Case", "Off")):
+            for col, text in enumerate((name, "Selected", "Pulse off")):
                 item = tk.Label(table, text=text, font=self.small if not row else self.fixed,
                                 bg="#e2e9ee" if not row else "white", fg=BLUE if col == 1 else INK,
                                 anchor="e" if col else "w", width=9, padx=5, pady=3)
@@ -211,8 +214,9 @@ class Workbench:
         self.log.tag_configure("error", foreground="#ffab83")
         bar = ttk.Scrollbar(history, command=self.log.yview)
         self.log.configure(yscrollcommand=bar.set)
+        self.log.bind("<Configure>", lambda event: self.log.yview_moveto(1))
         console.columnconfigure(1, weight=1)
-        self.log.pack(side="left", expand=True, fill="both")
+        self.log.pack(side="left", expand=True, fill="x")
         bar.pack(side="right", fill="y")
         tk.Label(console, text="HS>", bg=DARK, fg=AQUA, font=(self.mono, 11, "bold")).grid(row=1, column=0)
         self.entry = tk.Entry(console, fg="white", bg="#213445", insertbackground=AQUA,
@@ -246,8 +250,11 @@ class Workbench:
             self.command(line)
 
     def echo(self, text, tag=None):
+        if not text.strip():
+            return
         self.log.configure(state="normal")
-        self.log.insert("end", text.strip("\n") + "\n", tag or "")
+        prefix = "" if self.log.index("end-1c") == "1.0" else "\n"
+        self.log.insert("end", prefix + text.strip("\n"), tag or "")
         # Limit scrollback during large sweeps.
         if int(self.log.index("end-1c").split(".")[0]) > 15000:
             self.log.delete("1.0", "end-12000lines")
@@ -273,6 +280,44 @@ class Workbench:
 
     def save_figure(self):
         self.toolbar.save_figure()
+
+    def getting_started(self):
+        window = tk.Toplevel(self.root, bg=PAPER, padx=18, pady=12)
+        window.title("HyperShock  |  Getting started")
+        sections = (
+            ("METHANE–AIR IGNITION",
+             "HyperShock estimates how one 10 ns plasma pulse changes the time it takes methane and air "
+             "to ignite in a closed chamber of fixed volume."),
+            ("TRY ONE CHANGE",
+             "Press Reset. Change only Temperature from 1450 to 1500 K and press Run (F5). "
+             "The delay should be about 620 µs with the pulse and 652 µs without it. "
+             "A shorter delay means earlier ignition."),
+            ("READ THE RESULTS",
+             "Selected uses your field setting. Pulse off keeps the same gas conditions and removes the pulse. "
+             "Delay is the time in microseconds (µs) for the gas to warm by 400 K. "
+             "O, H and OH are the amounts of atomic oxygen, atomic hydrogen and hydroxyl at ignition, "
+             "in parts per million (ppm) by mole."),
+            ("CHANGE THE CONDITIONS",
+             "Pressure is absolute in bar. Temperature is in kelvin (K). A mixture ratio φ below 1 "
+             "means less fuel than needed to consume all the oxygen. Above 1 means extra fuel. "
+             "E/N is the electric field divided by gas number density, in townsend (Td). "
+             "Use 80–200 Td for a pulse or 0 for no pulse."),
+            ("RUN OR SOLVE",
+             "Run (F5) estimates results from a table of earlier simulations. Solve (F6) calculates "
+             "the selected case and its comparison directly in Cantera. Both use the same simplified "
+             "model, which has no experimental validation."),
+            ("EXPLORE THE GRAPHS",
+             "Choose TEMP under Table sweep to vary temperature. Click a curve to select a case. "
+             "Graphs always use the table. Replay shows separate synthetic signals."),
+        )
+        for heading, body in sections:
+            tk.Label(window, text=heading, font=self.small, bg=PAPER, fg=BLUE).pack(
+                anchor="w", pady=(6, 0))
+            tk.Label(window, text=body, justify="left", font=(self.sans, 10),
+                     bg=PAPER, fg=INK, wraplength=600).pack(anchor="w")
+        ttk.Button(window, text="Close", command=window.destroy).pack(anchor="e", pady=(8, 0))
+        window.bind("<Escape>", lambda event: window.destroy())
+        window.focus_set()
 
     def reference(self):
         window = tk.Toplevel(self.root)
@@ -352,7 +397,8 @@ class Workbench:
             axis, rows, point, _ = s.plot_data()
             plots.sweep_figure(axis, rows, point, figure=self.figure)
             result = s.rows if s.rows and not s.axis else cases.compare(point)
-            self.result_title.configure(text="CASE   /   " + (s.method or "TABLE"))
+            self.result_title.configure(text="CASE   /   " + (
+                "CANTERA SOLVE" if s.method == "CANTERA" else "TABLE ESTIMATE"))
             for i, pair in enumerate(self.numbers, 4):
                 for label, row in zip(pair, result):
                     label.configure(text=f"{row[i]:.2f}")

@@ -1,0 +1,25 @@
+HYPERSHOCK   /   Windows x64
+
+What does a short plasma pulse do to methane-air ignition time?
+HyperShock estimates how long it takes the gas to warm by 400 K.
+It compares a simulated 10 nanosecond pulse with the same gas without a pulse.
+
+1. In File Explorer, right-click the ZIP and choose Extract All.
+2. Open the extracted folder and double-click HyperShock.exe.
+   Keep app and runtime beside it. Everything runs locally.
+3. A sample case opens automatically. Look at the Delay row.
+   At 1450 K the gas reaches ignition in about 1038 microseconds with the
+   pulse and 1098 without it. In this model the pulse shortens the delay
+   by about 60 microseconds.
+
+Try changing Temperature to 1500 K. Click Run. The delay with the pulse
+drops to about 620 microseconds. Temperature is the only input you changed.
+
+Run reads a table of earlier simulations. Solve repeats the calculation
+directly with Cantera. Both use simplified physics. The separate replay
+uses invented signals. No hardware is connected. The model has no experimental
+validation. Use it for learning and exploration only.
+
+For more help choose Help > Getting started. For the terminal open hs.cmd.
+If the desktop won't start, open HyperShock.html for an offline example.
+This build is unsigned. Follow your computer's security policies.
